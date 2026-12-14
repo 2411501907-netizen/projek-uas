@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Abhiseva Edu Club - Sistem Manajemen Belajar</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @media print {
+      #loginScreen, #mainApp, #editModal, #toastBox, .no-print {
+        display: none !important;
+      }
+      #printRapotArea, .print-only {
+        display: block !important;
+      }
+      body {
+        background: #ffffff !important;
+      }
+      .print-card {
+        box-shadow: none !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+    }
+    .print-only { display: none; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen">
+
+  <!-- TOAST NOTIFIKASI AKSI -->
+  <div id="toastBox" class="fixed bottom-5 right-5 z-50 hidden no-print">
+    <div id="toastMsg" class="bg-blue-950 text-white text-xs font-semibold px-4 py-3 rounded-xl shadow-xl border border-amber-400"></div>
+  </div>
+
+  <!-- LAYAR LOGIN (ADMIN & MURID) -->
+  <div id="loginScreen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-blue-900 via-blue-800 to-sky-600 no-print">
+    <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl overflow-hidden">
+      <div class="bg-blue-900 text-white p-6 text-center">
+        <div class="inline-flex items-center justify-center w-14 h-14 rounded-full bg-amber-400 text-blue-950 font-extrabold text-xl mb-3 shadow">
+          AE
+        </div>
+        <h1 class="text-xl font-bold tracking-wide">Abhiseva Edu Club</h1>
+        <p class="text-sky-200 text-xs mt-1">Belajar Lebih Seru • Learning, Loving, Growing</p>
+      </div>
+
+      <div class="p-6">
+        <div class="grid grid-cols-2 gap-2 bg-slate-100 p-1 rounded-xl mb-5">
+          <button type="button" id="tabAdminLogin" onclick="switchLoginRole('admin')" class="py-2 rounded-lg text-sm font-semibold bg-blue-900 text-white transition">
+            Login Admin
+          </button>
+          <button type="button" id="tabMuridLogin" onclick="switchLoginRole('murid')" class="py-2 rounded-lg text-sm font-semibold text-slate-600 hover:bg-white transition">
+            Login Murid
+          </button>
+        </div>
+
+        <!-- Form Login Admin -->
+        <form id="formLoginAdmin" onsubmit="handleAdminLogin(event)" class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Username / Email Admin</label>
+            <input type="text" id="adminUser" required placeholder="Masukkan username atau email admin"
+              class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Kata Sandi Admin</label>
+            <div class="relative">
+              <input type="password" id="adminPass" required placeholder="Masukkan kata sandi"
+                class="w-full px-3.5 py-2.5 pr-10 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600" />
+              <button type="button" onclick="toggleInputVisibility('adminPass', 'eyeAdmin')" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-800" aria-label="Lihat kata sandi">
+                <span id="eyeAdmin">👁️</span>
+              </button>
+            </div>
+          </div>
+          <p id="adminLoginError" class="text-xs text-red-600 font-medium hidden"></p>
+          <button type="submit" class="w-full py-2.5 rounded-lg bg-blue-900 hover:bg-blue-800 text-white font-semibold text-sm transition shadow">
+            Masuk sebagai Admin
+          </button>
+        </form>
+
+        <!-- Form Login Murid -->
+        <form id="formLoginMurid" onsubmit="handleMuridLogin(event)" class="space-y-4 hidden">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Murid</label>
+            <input type="text" id="muridNamaLogin" required autocomplete="off"
+              class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Tanggal Lahir (Kata Sandi)</label>
+            <div class="relative">
+              <input type="password" id="muridTglLogin" required autocomplete="off"
+                class="w-full px-3.5 py-2.5 pr-10 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600" />
+              <button type="button" onclick="toggleInputVisibility('muridTglLogin', 'eyeMurid')" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-800" aria-label="Lihat tanggal lahir">
+                <span id="eyeMurid">👁️</span>
+              </button>
+            </div>
+          </div>
+          <p id="muridLoginError" class="text-xs text-red-600 font-medium hidden"></p>
+          <button type="submit" class="w-full py-2.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-blue-950 font-bold text-sm transition shadow">
+            Masuk sebagai Murid
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- APLIKASI UTAMA DENGAN SIDEBAR DI SEBELAH KIRI -->
+  <div id="mainApp" class="hidden min-h-screen flex flex-col lg:flex-row">
+    <div id="sidebarBackdrop" onclick="toggleSidebar(false)" class="fixed inset-0 bg-black/50 z-30 hidden lg:hidden no-print"></div>
+
+    <!-- SIDEBAR KIRI -->
+    <aside id="leftSidebar" class="fixed lg:sticky top-0 left-0 z-40 h-screen w-72 bg-blue-950 text-white flex flex-col shrink-0 transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-in-out shadow-xl no-print">
+      <div class="p-4 bg-blue-900 border-b border-blue-800 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-amber-400 text-blue-950 font-extrabold flex items-center justify-center shrink-0 shadow">
+            AE
+          </div>
+          <div>
+            <div class="font-bold text-base leading-tight">Abhiseva Edu Club</div>
+            <div id="roleBadge" class="text-xs text-sky-200 mt-0.5"></div>
+          </div>
+        </div>
+        <button onclick="toggleSidebar(false)" class="lg:hidden text-sky-200 hover:text-white text-lg px-2" aria-label="Tutup menu">✕</button>
+      </div>
+
+      <div class="px-4 py-3 bg-blue-900/50 border-b border-blue-900">
+        <div class="text-[11px] uppercase tracking-wider text-sky-300 font-semibold">Akun Aktif</div>
+        <div id="activeUserLabel" class="text-xs text-white font-semibold mt-0.5 truncate"></div>
+      </div>
+
+      <nav id="navTabs" class="flex-1 overflow-y-auto p-3 space-y-1">
+        <div id="navButtonsContainer" class="flex flex-col gap-1"></div>
+      </nav>
+
+      <div class="p-3 border-t border-blue-900 bg-blue-950">
+        <button onclick="logoutApp()" class="w-full py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition shadow">
+          Keluar
+        </button>
+      </div>
+    </aside>
+
+    <!-- AREA KONTEN KANAN -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <header class="lg:hidden bg-blue-900 text-white px-4 py-3 flex items-center justify-between shadow sticky top-0 z-20 no-print">
+        <div class="flex items-center gap-2.5">
+          <button onclick="toggleSidebar(true)" class="p-2 rounded-lg bg-blue-800 hover:bg-blue-700 text-white font-bold text-sm">☰ Menu</button>
+          <span class="font-bold text-sm">Abhiseva Edu Club</span>
+        </div>
+        <button onclick="logoutApp()" class="px-3 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-semibold">Keluar</button>
+      </header>
+
+      <main id="contentArea" class="flex-1 w-full max-w-6xl mx-auto p-4 md:p-6 space-y-6"></main>
+
+      <footer class="bg-white border-t border-slate-200 py-4 px-4 text-center text-xs text-slate-500 no-print">
+        Abhiseva Edu Club • Email: abhisevaeduclub@gmail.com • Telp/WA: 0895-2694-7133 • IG: @abhisevaeduclub
+      </footer>
+    </div>
+  </div>
+
+  <!-- MODAL EDIT DATA MURID -->
+  <div id="editModal" class="fixed inset-0 bg-black/50 z-50 hidden items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b pb-3">
+        <h3 class="font-bold text-blue-950 text-base">Edit Data Murid</h3>
+        <button onclick="closeEditModal()" class="text-slate-500 hover:text-slate-800 font-bold">✕</button>
+      </div>
+      <form id="editStudentForm" onsubmit="saveEditedStudent(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <input type="hidden" id="editId" />
+        <div class="sm:col-span-2">
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Murid</label>
+          <input type="text" id="editNama" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Tempat Lahir</label>
+          <input type="text" id="editTempat" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Tanggal Lahir (Kata Sandi)</label>
+          <input type="text" id="editTgl" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Asal Sekolah SD</label>
+          <input type="text" id="editSD" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Kelas SD</label>
+          <select id="editKelas" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm">
+            <option>1 SD</option><option>2 SD</option><option>3 SD</option>
+            <option>4 SD</option><option>5 SD</option><option>6 SD</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Tingkatan</label>
+          <select id="editTingkatan" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm">
+            <option>SD Awal</option><option>SD Dasar</option><option>SD Lanjutan</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Sisa Kuota</label>
+          <input type="number" id="editKuota" min="0" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Hari Belajar</label>
+          <input type="text" id="editHari" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Jam Belajar</label>
+          <input type="text" id="editJam" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+        </div>
+        <div class="sm:col-span-2 flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeEditModal()" class="px-4 py-2 rounded-xl bg-slate-200 text-slate-700 text-xs font-semibold">Batal</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-blue-900 text-white text-xs font-semibold">Simpan Perubahan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- AREA PRINT -->
+  <div id="printRapotArea" class="print-only p-6"></div>
+
+  <script>
+    // =========================================================================
+    // 1. DATA AWAL 35 MURID + JENJANG/KELAS SD & DATA FITUR
+    // =========================================================================
+    const INITIAL_STUDENTS = [
+      { id: 1, nama: "Aqilah Dien Ramadhani", tempatLahir: "Jakarta", tglLahir: "27/07/2013", sd: "SDN 01 Pagi", kelas: "6 SD", tingkatan: "SD Lanjutan", hari: "Senin & Rabu", jam: "15:30 - 17:00", sesi: "Sesi 2", paket: "Paket Reguler 8x", kuotaSisa: 6, statusBayar: "Lunas", nominalBayar: 350000 },
+      { id: 2, nama: "Aulia Khairunnisa Azzahra", tempatLahir: "Tangerang", tglLahir: "11/05/2017", sd: "SDN Larangan 03", kelas: "3 SD", tingkatan: "SD Dasar", hari: "Selasa & Kamis", jam: "14:00 - 15:30", sesi: "Sesi 1", paket: "Paket Reguler 8x", kuotaSisa: 5, statusBayar: "Lunas", nominalBayar: 350000 },
+      { id: 3, nama: "M.Zafran Azzahir", tempatLahir: "Tangerang", tglLahir: "20/05/2014", sd: "SDN Kreo 02", kelas: "6 SD", tingkatan: "SD Lanjutan", hari: "Senin & Rabu", jam: "15:30 - 17:00", sesi: "Sesi 2", paket: "Paket Intensif 12x", kuotaSisa: 9, statusBayar: "Lunas", nominalBayar: 500000 },
+      { id: 4, nama: "Inara Khayra Nisya", tempatLahir: "Jakarta", tglLahir: "06/05/2017", sd: "SDN Petukangan Utara 01", kelas: "3 SD", tingkatan: "SD Dasar", hari: "Selasa & Kamis", jam: "14:00 - 15:30", sesi: "Sesi 1", paket: "Paket Reguler 8x", kuotaSisa: 7, statusBayar: "Lunas", nominalBayar: 350000 },
+      { id: 5, nama: "Aqlan Radhika Sakti", tempatLahir: "Tangerang", tglLahir: "06/09/2017", sd: "SDN Ciledug Barat 01", kelas: "3 SD", tingkatan: "SD Dasar", hari: "Rabu & Jumat", jam: "14:00 - 15:30", sesi: "Sesi 1", paket: "Paket Reguler 8x", kuotaSisa: 4, statusBayar: "Belum Lunas", nominalBayar: 350000 },
+      { id: 6, nama: "Muhammad Arkhan Pradi", tempatLahir: "Tangerang", tglLahir: "10/05/2015", sd: "SDN Sudimara Selatan 04", kelas: "5 SD", tingkatan: "SD Lanjutan", hari: "Selasa & Kamis", jam: "15:30 - 17:00", sesi: "Sesi 2", paket: "Paket Reguler 8x", kuotaSisa: 6, statusBayar: "Lunas", nominalBayar: 350000 },
+      { id: 7, nama: "anggun nayla putri", tempatLahir: "Tangerang", tglLahir: "02/09/2014", sd: "SDN Tajur 02", kelas: "6 SD", tingkatan: "SD Lanjutan", hari: "Senin & Kamis", jam: "15:30 - 17:00", sesi: "Sesi 2", paket: "Paket Reguler 8x", kuotaSisa: 5, statusBayar: "Lunas", nominalBayar: 350000 },
+      { id: 8, nama: "Muhammad raffi purnomo", tempatLahir: "Tangerang", tglLahir: "31/12/2014", sd: "SDN Karang Tengah 01", kelas: "5 SD", tingkatan: "SD Lanjutan", hari: "Selasa & Jumat", jam: "15:30 - 17:00", sesi: "Sesi 2", paket: "Paket Intensif 12x", kuotaSisa: 10, statusBayar: "Lunas", nominalBayar: 500000 },
+      { id: 9, nama: "Sharla raesha mecca", tempatLahir: "Tangerang", tglLahir: "20/04/2018", sd: "SDN Parung Serab 02", kelas: "2 SD", tingkatan: "SD Awal", hari: "Senin & Rabu", jam: "14:00 - 15:30", sesi: "Sesi 1", paket: "Paket Reguler 8x", kuotaSisa: 8, statusBayar: "Lunas", nominalBayar: 350000 },
+      { id: 10, nama: "Prabu Aziz Arrafi", tempatLahir: "Jakarta", tglLahir: "14/05/2014", sd: "SDN Ulujami 02", kelas: "6 SD", tingkatan: "SD Lanjutan", hari: "Selasa & Kamis", jam: "15:30 - 17:00", sesi: "Sesi 2", paket: "Paket Reguler 8x", kuotaSisa: 3, statusBayar: "Belum Lunas", nominalBayar: 350000 },
+      { id: 11, nama: "Yasmine Pearly", tempatLahir: "Jakarta", tglLahir: "09/08/2014", sd: "SDN Pesanggrahan 01", kelas: "6 SD", tingkatan: "SD Lanjutan", hari: "Senin & Rabu", jam: "15:30 - 17:00", sesi: "Sesi 2", paket: "Paket Reguler 8x", kuotaSisa: 6, statusBayar: "Lunas", nominalBayar: 350000 },
+      { id: 12, nama: "Edelweis Safa Adiva", tempatLahir: "Tangerang", tglLahir: "25/11/2017", sd: "SDN Cipadu 01", kelas: "3 SD", tingkatan: "SD Dasar", hari: "Selasa & Kamis", jam: "14:00 - 15:30", sesi: "Sesi 1", paket: "Paket Reguler 8x", kuotaSisa: 7, statusBayar: "Lunas", nominalBayar: 350000 },
+      { id: 13, nama: "aditya aqsa Ardhani", tempatLahir: "Pariaman", tglLahir: "04/09/2015", sd: "SDN Larangan Utara 01", kelas: "5 SD", tingkatan: "SD Lanjutan", hari: "Rabu & Jumat", jam: "15:30 - 17:00", sesi: "Sesi 2", paket: "Paket Reguler 8x", kuotaSisa: 5, statusBayar: "Lunas", nominalBayar: 350000 },
+      { id: 14, nama: "AQila Rizqy Anindya", tempatLahir: "Tangerang", tglLahir: "15/05/2015", sd: "SDN Paninggilan 03", kelas: "5 SD", tingkatan: "SD Lanjutan", hari: "Senin & Kamis", jam: "15:30 - 17:00", sesi: "Sesi 2", paket: "Paket Intensif 12x", kuotaSisa: 8, statusBayar: "Lunas", nominalBayar: 500000 },
+      { id: 15, nama: "Ahmad Raffasya Abqori", tempatLahir: "Tangerang", tglLahir: "25/09/2015", sd: "SDN Gaga 02", kelas: "5 SD", tingkatan: "SD Lanjutan", hari: "Selasa & Kamis", jam: "15:30 - 17:00", sesi: "Sesi 2", paket: "Paket Reguler 8x", kuotaSisa: 6, statusBayar: "Lunas", nominalBayar: 350000 },
+      { id: 16, nama: "Dzakki Athariz Pradipta Albana", tempatLahir: "Tangerang", tglLahir: "03/07/2019", sd: "SDN Larangan 01", kelas: "1 SD", tingkatan: "SD Awal", hari: "Senin & Rabu", jam: "14:00 - 15:30", sesi: "Sesi 1", paket: "Paket Reguler 8x", kuotaSisa: 8, statusBayar: "Lunas", nominalBayar: 350000 },
+      { id: 17, nama: "M.varil ubaydillah", tempatLahir: "Tangerang", tglLahir: "19/02/2014", sd: "SDN Ciledug Timur 01", kelas: "6 SD", tingkatan: "SD Lanjutan", hari: "Selasa & Jumat", jam: "15:30 - 17:00", sesi: "Sesi 2", paket: "Paket Reguler 8x", kuotaSisa: 4, statusBayar: "Belum Lunas", nominalBayar: 350000 },
+      { id: 18, nama: "Sulthn elfan ni'am", tempatLahir: "Tangerang", tglLahir: "01/08/2018", sd: "SDN Kunciran 04", kelas: "2 SD", tingkatan: "SD Awal", hari: "Rabu & Jumat", jam: "14:00 - 15:30", sesi: "Sesi 1", paket: "Paket Reguler 8x", kuotaSisa: 7, statusBayar: "Lunas", nominalBayar: 350000 },
+      { id: 19, nama: "Saufana Kahirunnisa Azzahra", tempatLahir: "Tangerang", tglLahir: "10/05/2015", sd: "SDN Pondok Kacang Barat 01", kelas: "5 SD", tingkatan: "SD Lanjutan", hari: "Senin & Rabu", jam: "15:30 - 17:00", sesi: "Sesi 2", paket: "Paket Reguler 8x", kuotaSisa: 6, statusBayar: "Lunas", nominalBayar: 350000 },
+      { id: 20, nama: "Nabila Anjani", tempatLahir: "jakarta", tglLahir: "01/11/2015", sd: "SDN Bintaro 01", kelas: "5 SD", tingkatan: "SD Lanjutan", hari: "Selasa & Kamis", jam: "15:30 - 17:00", sesi: "Sesi 2", paket: "Paket Reguler 8x", kuotaSisa: 5, statusBayar: "Lunas", nominalBayar: 350000 },
+      { id: 21, nama: "Daffa Herdyan Alfatih", tempatLahir: "Tangerang", tglLahir: "01/01/2018", sd: "SDN Jurangmangu Timur 02", kelas: "2 SD", tingkatan: "SD Awal", hari: "Senin & Rabu", jam: "14:00 - 15:30", sesi: "Sesi 1", paket: "Paket Reguler 8x", kuotaSisa: 8, statusBayar: "Lunas", nominalBayar: 350000 },
+      { id: 22, nama: "Almira Naura Salsabila", tempatLahir: "Tangerang Selatan", tglLahir: "14/02/2015", sd: "SDN Pondok Aren 03", kelas: "5 SD", tingkatan: "SD Lanjutan", hari: "Selasa & Kamis", jam: "15:30 - 17:00", sesi: "Sesi 2", paket: "Paket Intensif 12x", kuotaSisa: 11, statusBayar: "Lunas", nominalBayar: 500000 },
+      { id: 23, nama: "Aliqa zhafira Adzkia", tempatLahir: "jakarta", tglLahir: "18/07/2015", sd: "SDN Cipulir 01", kelas: "5 SD", tingkatan: "SD Lanjutan", hari: "Rabu & Jumat", jam: "15:30 - 17:00", sesi: "Sesi 2", paket: "Paket Reguler 8x", kuotaSisa: 6, statusBayar: "Lunas", nominalBayar: 350000 },
+      { id: 24, nama: "Althaf ibnu syarif", tempatLahir: "Tangerang", tglLahir: "12/08/2014", sd: "SDN Kreo Selatan 01", kelas: "6 SD", tingkatan: "SD Lanjutan", hari: "Senin & Kamis", jam: "15:30 - 17:00", sesi: "Sesi 2", paket: "Paket Reguler 8x", kuotaSisa: 5, statusBayar: "Lunas", nominalBayar: 350000 },
+      { id: 25, nama: "Muhammad Isco al fatih", tempatLahir: "Tangerang", tglLahir: "03/10/2018", sd: "SDN Larangan Selatan 02", kelas: "2 SD", tingkatan: "SD Awal", hari: "Selasa & Kamis", jam: "14:00 - 15:30", sesi: "Sesi 1", paket: "Paket Reguler 8x", kuotaSisa: 7, statusBayar: "Lunas", nominalBayar: 350000 },
+      { id: 26, nama: "Chelsea Andara Labiba Landra", tempatLahir: "Tangerang", tglLahir: "18/03/2014", sd: "SDN Karang Mulya 01", kelas: "6 SD", tingkatan: "SD Lanjutan", hari: "Senin & Rabu", jam: "15:30 - 17:00", sesi: "Sesi 2", paket: "Paket Reguler 8x", kuotaSisa: 6, statusBayar: "Lunas", nominalBayar: 350000 },
+      { id: 27, nama: "Muhammad Noval", tempatLahir: "Tangerang", tglLahir: "21/04/2017", sd: "SDN Peninggilan 01", kelas: "3 SD", tingkatan: "SD Dasar", hari: "Rabu & Jumat", jam: "14:00 - 15:30", sesi: "Sesi 1", paket: "Paket Reguler 8x", kuotaSisa: 4, statusBayar: "Belum Lunas", nominalBayar: 350000 },
+      { id: 28, nama: "Muhammad Arfan Naufal", tempatLahir: "Tangerang", tglLahir: "07/10/2018", sd: "SDN Sudimara Barat 01", kelas: "2 SD", tingkatan: "SD Awal", hari: "Selasa & Kamis", jam: "14:00 - 15:30", sesi: "Sesi 1", paket: "Paket Reguler 8x", kuotaSisa: 8, statusBayar: "Lunas", nominalBayar: 350000 },
+      { id: 29, nama: "Yuanita Alesha Gunawan", tempatLahir: "Tangerang", tglLahir: "03/01/2014", sd: "SDN Ciledug 02", kelas: "6 SD", tingkatan: "SD Lanjutan", hari: "Senin & Rabu", jam: "15:30 - 17:00", sesi: "Sesi 2", paket: "Paket Intensif 12x", kuotaSisa: 9, statusBayar: "Lunas", nominalBayar: 500000 },
+      { id: 30, nama: "Saputro Setyo Novanto", tempatLahir: "Tangerang", tglLahir: "15/11/2015", sd: "SDN Larangan 04", kelas: "5 SD", tingkatan: "SD Lanjutan", hari: "Selasa & Jumat", jam: "15:30 - 17:00", sesi: "Sesi 2", paket: "Paket Reguler 8x", kuotaSisa: 5, statusBayar: "Lunas", nominalBayar: 350000 },
+      { id: 31, nama: "Rania Maureen Permana", tempatLahir: "Tangerang", tglLahir: "31/12/2017", sd: "SDN Tajur 01", kelas: "3 SD", tingkatan: "SD Dasar", hari: "Senin & Rabu", jam: "14:00 - 15:30", sesi: "Sesi 1", paket: "Paket Reguler 8x", kuotaSisa: 7, statusBayar: "Lunas", nominalBayar: 350000 },
+      { id: 32, nama: "Muhammad yazid dirgantara", tempatLahir: "Tangerang", tglLahir: "17/08/2017", sd: "SDN Kreo 04", kelas: "3 SD", tingkatan: "SD Dasar", hari: "Selasa & Kamis", jam: "14:00 - 15:30", sesi: "Sesi 1", paket: "Paket Reguler 8x", kuotaSisa: 6, statusBayar: "Lunas", nominalBayar: 350000 },
+      { id: 33, nama: "Fathan Al Maisan Zhafar", tempatLahir: "Jakarta", tglLahir: "09/08/2014", sd: "SDN Petukangan Selatan 01", kelas: "6 SD", tingkatan: "SD Lanjutan", hari: "Senin & Kamis", jam: "15:30 - 17:00", sesi: "Sesi 2", paket: "Paket Reguler 8x", kuotaSisa: 6, statusBayar: "Lunas", nominalBayar: 350000 },
+      { id: 34, nama: "Wahyu Hafidz", tempatLahir: "Tangerang", tglLahir: "24/09/2019", sd: "SDN Larangan 02", kelas: "1 SD", tingkatan: "SD Awal", hari: "Rabu & Jumat", jam: "14:00 - 15:30", sesi: "Sesi 1", paket: "Paket Reguler 8x", kuotaSisa: 8, statusBayar: "Lunas", nominalBayar: 350000 },
+      { id: 35, nama: "Fathan Al Maisan Zhafar", tempatLahir: "Jakarta", tglLahir: "09/08/2014", sd: "SDN Petukangan Selatan 01", kelas: "6 SD", tingkatan: "SD Lanjutan", hari: "Senin & Kamis", jam: "15:30 - 17:00", sesi: "Sesi 2", paket: "Paket Reguler 8x", kuotaSisa: 6, statusBayar: "Lunas", nominalBayar: 350000 }
+    ];
+
+    const DEFAULT_STATE = {
+      adminCredentials: { username: "admin", password: "123" },
+      students: INITIAL_STUDENTS,
+      pengajaran: [
+        { id: 1, mapel: "Matematika SD", pengajar: "Kak Rina", tingkatan: "SD Dasar & Lanjutan", materi: "Pecahan, KPK/FPB, dan Soal Cerita", tugas: "Kerjakan latihan halaman 12-14 di buku tulis." },
+        { id: 2, mapel: "Bahasa Inggris Ceria", pengajar: "Kak Dimas", tingkatan: "SD Awal - Lanjutan", materi: "Daily Vocabulary, Phonics & Conversation", tugas: "Hafalkan 10 kosakata aktivitas sehari-hari." },
+        { id: 3, mapel: "Calistung & Sains Seru", pengajar: "Kak Putri", tingkatan: "SD Awal", materi: "Membaca Lancar, Berhitung & Eksperimen Ringan", tugas: "Membaca cerita pendek 1 halaman di rumah." }
+      ],
+      rapot: INITIAL_STUDENTS.map((s, idx) => ({
+        studentId: s.id,
+        semester: "Semester Ganjil 2026/2027",
+        matematika: 82 + (idx % 15),
+        bahasaIndonesia: 84 + (idx % 13),
+        bahasaInggris: 80 + (idx % 16),
+        ipas: 83 + (idx % 14),
+        catatan: "Aktif mengikuti kegiatan belajar, antusias berdiskusi, dan terus berkembang."
+      })),
+      absensi: INITIAL_STUDENTS.map((s) => ({
+        studentId: s.id,
+        tanggal: "14/12/2026",
+        status: "Hadir"
+      })),
+      galeri: [
+        { id: 1, judul: "Ice Breaking & Games Kelompok", tanggal: "14/12/2026", keterangan: "Suasana belajar seru bersama teman-teman Abhiseva Edu Club.", warna: "from-sky-500 to-blue-700", likes: 12 },
+        { id: 2, judul: "Belajar Matematika & Kuis Cepat", tanggal: "11/12/2026", keterangan: "Latihan soal interaktif dan diskusi bersama pengajar.", warna: "from-amber-400 to-orange-500", likes: 9 },
+        { id: 3, judul: "Kegiatan Kreativitas & Presentasi", tanggal: "09/12/2026", keterangan: "Melatih keberanian dan kepercayaan diri murid saat tampil di kelas.", warna: "from-emerald-500 to-teal-700", likes: 15 }
+      ],
+      notif: [
+        { id: 1, pesan: "Pengingat jadwal bimbel sore dimulai pukul 14:00 WIB (Sesi 1) dan 15:30 WIB (Sesi 2).", waktu: "Hari ini", dibaca: false },
+        { id: 2, pesan: "Harap membawa alat tulis lengkap dan buku catatan masing-masing ke kelas.", waktu: "Minggu ini", dibaca: false }
+      ],
+      paketList: [
+        { id: 1, nama: "Paket Reguler 8x", kuota: 8, harga: 350000 },
+        { id: 2, nama: "Paket Intensif 12x", kuota: 12, harga: 500000 },
+        { id: 3, nama: "Paket Privat 8x", kuota: 8, harga: 650000 }
+      ]
+    };
+
+    function loadState() {
+      const saved = localStorage.getItem("abhiseva_edu_club_state_v3");
+      if (saved) {
+        try { return JSON.parse(saved); } catch (e) { return structuredClone(DEFAULT_STATE); }
+      }
+      return structuredClone(DEFAULT_STATE);
+    }
+
+    function saveState() {
+      localStorage.setItem("abhiseva_edu_club_state_v3", JSON.stringify(appState));
+    }
+
+    let appState = loadState();
+    let currentSession = null;
+    let activeTab = "proses";
+    let studentSearchQuery = "";
+    let filterTingkatan = "Semua";
+    let filterBayar = "Semua";
+    let selectedRapotStudentId = 1;
+    let muridCompletedMateri = [];
+
+    function showToast(text) {
+      const box = document.getElementById("toastBox");
+      const msg = document.getElementById("toastMsg");
+      msg.textContent = text;
+      box.classList.remove("hidden");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => box.classList.add("hidden"), 2600);
+    }
+
+    function normalizeDate(str) {
+      if (!str) return "";
+      const cleaned = str.trim().replace(/[-.]/g, "/").replace(/\s+/g, "");
+      const parts = cleaned.split("/");
+      if (parts.length !== 3) return cleaned.toLowerCase();
+      let [d, m, y] = parts;
+      if (y.length === 2) y = "20" + y;
+      return `${d.padStart(2, "0")}/${m.padStart(2, "0")}/${y}`;
+    }
+
+    function formatRupiah(num) {
+      return "Rp " + Number(num || 0).toLocaleString("id-ID");
+    }
+
+    function toggleInputVisibility(inputId, iconId) {
+      const inp = document.getElementById(inputId);
+      const icn = document.getElementById(iconId);
+      if (inp.type === "password") {
+        inp.type = "text";
+        icn.textContent = "🙈";
+      } else {
+        inp.type = "password";
+        icn.textContent = "👁️";
+      }
+    }
+
+    function toggleSidebar(open) {
+      const sidebar = document.getElementById("leftSidebar");
+      const backdrop = document.getElementById("sidebarBackdrop");
+      if (open) {
+        sidebar.classList.remove("-translate-x-full");
+        backdrop.classList.remove("hidden");
+      } else {
+        sidebar.classList.add("-translate-x-full");
+        backdrop.classList.add("hidden");
+      }
+    }
+
+    // =========================================================================
+    // 2. LOGIKA LOGIN ADMIN & MURID
+    // =========================================================================
+    function switchLoginRole(role) {
+      const tabAdmin = document.getElementById("tabAdminLogin");
+      const tabMurid = document.getElementById("tabMuridLogin");
+      const formAdmin = document.getElementById("formLoginAdmin");
+      const formMurid = document.getElementById("formLoginMurid");
+      document.getElementById("adminLoginError").classList.add("hidden");
+      document.getElementById("muridLoginError").classList.add("hidden");
+
+      if (role === "admin") {
+        tabAdmin.className = "py-2 rounded-lg text-sm font-semibold bg-blue-900 text-white transition";
+        tabMurid.className = "py-2 rounded-lg text-sm font-semibold text-slate-600 hover:bg-white transition";
+        formAdmin.classList.remove("hidden");
+        formMurid.classList.add("hidden");
+      } else {
+        tabMurid.className = "py-2 rounded-lg text-sm font-semibold bg-blue-900 text-white transition";
+        tabAdmin.className = "py-2 rounded-lg text-sm font-semibold text-slate-600 hover:bg-white transition";
+        formMurid.classList.remove("hidden");
+        formAdmin.classList.add("hidden");
+      }
+    }
+
+    function handleAdminLogin(e) {
+      e.preventDefault();
+      const u = document.getElementById("adminUser").value.trim();
+      const p = document.getElementById("adminPass").value;
+      const errEl = document.getElementById("adminLoginError");
+
+      if (u === appState.adminCredentials.username && p === appState.adminCredentials.password) {
+        errEl.classList.add("hidden");
+        currentSession = { role: "admin" };
+        activeTab = "proses";
+        enterMainApp();
+      } else {
+        errEl.textContent = "Username atau kata sandi admin salah.";
+        errEl.classList.remove("hidden");
+      }
+    }
+
+    function handleMuridLogin(e) {
+      e.preventDefault();
+      const namaInput = document.getElementById("muridNamaLogin").value.trim().toLowerCase();
+      const tglInput = normalizeDate(document.getElementById("muridTglLogin").value);
+      const errEl = document.getElementById("muridLoginError");
+
+      const found = appState.students.find(
+        (s) => s.nama.trim().toLowerCase() === namaInput && normalizeDate(s.tglLahir) === tglInput
+      );
+
+      if (found) {
+        errEl.classList.add("hidden");
+        currentSession = { role: "murid", studentId: found.id };
+        activeTab = "profil";
+        enterMainApp();
+      } else {
+        errEl.textContent = "Nama murid atau tanggal lahir tidak cocok.";
+        errEl.classList.remove("hidden");
+      }
+    }
+
+    function logoutApp() {
+      currentSession = null;
+      toggleSidebar(false);
+      document.getElementById("mainApp").classList.add("hidden");
+      document.getElementById("loginScreen").classList.remove("hidden");
+      document.getElementById("formLoginAdmin").reset();
+      document.getElementById("formLoginMurid").reset();
+    }
+
+    // =========================================================================
+    // 3. NAVIGASI SIDEBAR KIRI
+    // =========================================================================
+    const ADMIN_MENUS = [
+      { id: "proses", label: "Proses Organisasi Sekarang" },
+      { id: "siswa", label: "Siswa & Input Data" },
+      { id: "pendaftaran", label: "Pendaftaran" },
+      { id: "pembagian", label: "Pembagian Tingkatan, Kls, Hari & Jam" },
+      { id: "jadwal", label: "Jadwal Perkelas & Persesi" },
+      { id: "pengajaran", label: "Pengajaran" },
+      { id: "absensi", label: "Absensi" },
+      { id: "rapot", label: "Laporan Rapot" },
+      { id: "pembayaran", label: "Laporan Pembayaran" },
+      { id: "kuota", label: "Kuota Paket" },
+      { id: "galeri", label: "Galeri Aktivitas Per Hari" },
+      { id: "notif", label: "Notif Pengingat" },
+      { id: "akun_admin", label: "Pengaturan Akun Admin" }
+    ];
+
+    const MURID_MENUS = [
+      { id: "profil", label: "Profil & Data SD" },
+      { id: "jadwal", label: "Jadwal & Sesi" },
+      { id: "pengajaran", label: "Pengajaran" },
+      { id: "absensi", label: "Absensi" },
+      { id: "rapot", label: "Laporan Rapot" },
+      { id: "pembayaran", label: "Pembayaran & Kuota" },
+      { id: "galeri", label: "Galeri Aktivitas Per Hari" },
+      { id: "notif", label: "Notif Pengingat" }
+    ];
+
+    function enterMainApp() {
+      toggleSidebar(false);
+      document.getElementById("loginScreen").classList.add("hidden");
+      document.getElementById("mainApp").classList.remove("hidden");
+
+      const roleBadge = document.getElementById("roleBadge");
+      const activeUserLabel = document.getElementById("activeUserLabel");
+
+      if (currentSession.role === "admin") {
+        roleBadge.textContent = "Mode Admin";
+        activeUserLabel.textContent = "Admin (" + appState.adminCredentials.username + ")";
+      } else {
+        const s = appState.students.find((x) => x.id === currentSession.studentId);
+        roleBadge.textContent = "Mode Murid";
+        activeUserLabel.textContent = s ? `${s.nama} (${s.kelas})` : "Murid";
+        selectedRapotStudentId = currentSession.studentId;
+      }
+
+      renderNavTabs();
+      renderContent();
+    }
+
+    function renderNavTabs() {
+      const container = document.getElementById("navButtonsContainer");
+      const menus = currentSession.role === "admin" ? ADMIN_MENUS : MURID_MENUS;
+
+      if (!menus.some((m) => m.id === activeTab)) {
+        activeTab = menus[0].id;
+      }
+
+      container.innerHTML = menus
+        .map((m) => {
+          const isActive = m.id === activeTab;
+          return `
+            <button type="button" onclick="selectTab('${m.id}')"
+              class="w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-semibold transition ${
+                isActive
+                  ? "bg-amber-400 text-blue-950 font-bold shadow"
+                  : "text-sky-100 hover:bg-blue-900"
+              }">
+              ${m.label}
+            </button>
+          `;
+        })
+        .join("");
+    }
+
+    function selectTab(tabId) {
+      activeTab = tabId;
+      toggleSidebar(false);
+      renderNavTabs();
+      renderContent();
+    }
+
+    // =========================================================================
+    // 4. RENDER KONTEN UTAMA
+    // =========================================================================
+    function renderContent() {
+      const area = document.getElementById("contentArea");
+
+      if (activeTab === "proses") {
+        const totalMurid = appState.students.length;
+        const lunasCount = appState.students.filter((s) => s.statusBayar === "Lunas").length;
+        const totalKuota = appState.students.reduce((acc, s) => acc + Number(s.kuotaSisa || 0), 0);
+        const hadirCount = appState.absensi.filter((a) => a.status === "Hadir").length;
+
+        area.innerHTML = `
+          <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
+            <h2 class="text-lg font-bold text-blue-950">Proses Organisasi Sekarang</h2>
+            <p class="text-xs text-slate-500 mt-1">Ringkasan operasional harian Abhiseva Edu Club.</p>
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-5">
+              <div class="p-4 rounded-xl bg-blue-50 border border-blue-100">
+                <div class="text-xs text-blue-700 font-semibold">Total Murid SD</div>
+                <div class="text-2xl font-extrabold text-blue-950 mt-1">${totalMurid}</div>
+              </div>
+              <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-100">
+                <div class="text-xs text-emerald-700 font-semibold">Pembayaran Lunas</div>
+                <div class="text-2xl font-extrabold text-emerald-900 mt-1">${lunasCount}</div>
+              </div>
+              <div class="p-4 rounded-xl bg-amber-50 border border-amber-100">
+                <div class="text-xs text-amber-800 font-semibold">Total Sisa Kuota</div>
+                <div class="text-2xl font-extrabold text-amber-950 mt-1">${totalKuota}</div>
+              </div>
+              <div class="p-4 rounded-xl bg-sky-50 border border-sky-100">
+                <div class="text-xs text-sky-700 font-semibold">Hadir Tercatat</div>
+                <div class="text-2xl font-extrabold text-sky-950 mt-1">${hadirCount}</div>
+              </div>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      if (activeTab === "siswa") {
+        const filtered = appState.students.filter((s) => {
+          const matchSearch =
+            s.nama.toLowerCase().includes(studentSearchQuery.toLowerCase()) ||
+            s.sd.toLowerCase().includes(studentSearchQuery.toLowerCase()) ||
+            s.kelas.toLowerCase().includes(studentSearchQuery.toLowerCase());
+          const matchTingkat = filterTingkatan === "Semua" || s.tingkatan === filterTingkatan;
+          return matchSearch && matchTingkat;
+        });
+
+        area.innerHTML = `
+          <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 space-y-5">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+              <div>
+                <h2 class="text-lg font-bold text-blue-950">Data Murid SD & Input Murid Baru</h2>
+                <p class="text-xs text-slate-500">Tanggal lahir otomatis menjadi kata sandi login murid.</p>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <input type="text" value="${studentSearchQuery}" oninput="studentSearchQuery=this.value; renderContent();"
+                  placeholder="Cari nama, SD, atau kelas..." class="px-3 py-2 rounded-lg border border-slate-300 text-xs" />
+                <select onchange="filterTingkatan=this.value; renderContent();" class="px-3 py-2 rounded-lg border border-slate-300 text-xs">
+                  <option ${filterTingkatan === "Semua" ? "selected" : ""}>Semua</option>
+                  <option ${filterTingkatan === "SD Awal" ? "selected" : ""}>SD Awal</option>
+                  <option ${filterTingkatan === "SD Dasar" ? "selected" : ""}>SD Dasar</option>
+                  <option ${filterTingkatan === "SD Lanjutan" ? "selected" : ""}>SD Lanjutan</option>
+                </select>
+              </div>
+            </div>
+
+            <form onsubmit="addStudent(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 bg-slate-50 p-4 rounded-xl border border-slate-200">
+              <input type="text" id="newNama" required placeholder="Nama Murid" class="px-3 py-2 rounded-lg border border-slate-300 text-xs" />
+              <input type="text" id="newTempat" required placeholder="Tempat Lahir" class="px-3 py-2 rounded-lg border border-slate-300 text-xs" />
+              <input type="text" id="newTgl" required placeholder="Tgl Lahir (DD/MM/YYYY)" class="px-3 py-2 rounded-lg border border-slate-300 text-xs" />
+              <input type="text" id="newSD" required placeholder="Asal SD" class="px-3 py-2 rounded-lg border border-slate-300 text-xs" />
+              <select id="newKelas" class="px-3 py-2 rounded-lg border border-slate-300 text-xs">
+                <option>1 SD</option><option>2 SD</option><option>3 SD</option>
+                <option>4 SD</option><option>5 SD</option><option>6 SD</option>
+              </select>
+              <button type="submit" class="px-3 py-2 rounded-lg bg-blue-900 hover:bg-blue-800 text-white text-xs font-bold">+ Tambah Murid</button>
+            </form>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="bg-slate-100 text-slate-700 border-b">
+                    <th class="p-2.5">No</th>
+                    <th class="p-2.5">Nama Murid</th>
+                    <th class="p-2.5">TTL (Sandi)</th>
+                    <th class="p-2.5">Asal SD</th>
+                    <th class="p-2.5">Kelas</th>
+                    <th class="p-2.5">Kuota</th>
+                    <th class="p-2.5">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${filtered
+                    .map(
+                      (s, idx) => `
+                    <tr class="border-b hover:bg-slate-50">
+                      <td class="p-2.5">${idx + 1}</td>
+                      <td class="p-2.5 font-semibold text-blue-950">${s.nama}</td>
+                      <td class="p-2.5">${s.tempatLahir}, ${s.tglLahir}</td>
+                      <td class="p-2.5">${s.sd}</td>
+                      <td class="p-2.5">${s.kelas}</td>
+                      <td class="p-2.5 font-bold">${s.kuotaSisa}x</td>
+                      <td class="p-2.5 flex gap-1.5">
+                        <button onclick="openEditModal(${s.id})" class="px-2.5 py-1 rounded bg-amber-100 text-amber-900 font-semibold">Edit</button>
+                        <button onclick="deleteStudent(${s.id})" class="px-2.5 py-1 rounded bg-rose-100 text-rose-700 font-semibold">Hapus</button>
+                      </td>
+                    </tr>
+                  `
+                    )
+                    .join("")}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      if (activeTab === "profil" && currentSession.role === "murid") {
+        const s = appState.students.find((x) => x.id === currentSession.studentId);
+        area.innerHTML = `
+          <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 space-y-4">
+            <h2 class="text-lg font-bold text-blue-950">Profil & Data SD Murid</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+              <div class="p-3.5 rounded-xl bg-slate-50"><span class="text-xs text-slate-500 block">Nama Lengkap</span><strong class="text-blue-950">${s.nama}</strong></div>
+              <div class="p-3.5 rounded-xl bg-slate-50"><span class="text-xs text-slate-500 block">Tempat & Tanggal Lahir</span><strong>${s.tempatLahir}, ${s.tglLahir}</strong></div>
+              <div class="p-3.5 rounded-xl bg-slate-50"><span class="text-xs text-slate-500 block">Asal Sekolah SD</span><strong>${s.sd}</strong></div>
+              <div class="p-3.5 rounded-xl bg-slate-50"><span class="text-xs text-slate-500 block">Kelas & Tingkatan</span><strong>${s.kelas} (${s.tingkatan})</strong></div>
+              <div class="p-3.5 rounded-xl bg-slate-50"><span class="text-xs text-slate-500 block">Jadwal & Sesi</span><strong>${s.hari} • ${s.jam} (${s.sesi})</strong></div>
+              <div class="p-3.5 rounded-xl bg-amber-50"><span class="text-xs text-amber-800 block">Sisa Kuota Pertemuan</span><strong class="text-amber-950">${s.kuotaSisa} Pertemuan (${s.paket})</strong></div>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      if (activeTab === "rapot") {
+        const student = appState.students.find((x) => x.id === Number(selectedRapotStudentId)) || appState.students[0];
+        const r = appState.rapot.find((x) => x.studentId === student.id) || {
+          semester: "Semester Ganjil 2026/2027",
+          matematika: 85,
+          bahasaIndonesia: 85,
+          bahasaInggris: 85,
+          ipas: 85,
+          catatan: "Baik"
+        };
+        const rataRata = ((Number(r.matematika) + Number(r.bahasaIndonesia) + Number(r.bahasaInggris) + Number(r.ipas)) / 4).toFixed(1);
+
+        area.innerHTML = `
+          <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 space-y-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h2 class="text-lg font-bold text-blue-950">Laporan Raport</h2>
+                <p class="text-xs text-slate-500">Rekap nilai akademik dan cetak raport resmi murid.</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                ${
+                  currentSession.role === "admin"
+                    ? `<select onchange="selectedRapotStudentId=Number(this.value); renderContent();" class="px-3 py-2 rounded-lg border border-slate-300 text-xs">
+                        ${appState.students.map((st) => `<option value="${st.id}" ${st.id === student.id ? "selected" : ""}>${st.nama} (${st.kelas})</option>`).join("")}
+                       </select>`
+                    : ""
+                }
+                <button type="button" onclick="printRapot(${student.id})" class="px-4 py-2 rounded-xl bg-blue-900 hover:bg-blue-800 text-white text-xs font-bold shadow">
+                  🖨️ Cetak / Print Raport
+                </button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
+              <div class="p-3.5 rounded-xl bg-slate-50 border"><div class="text-xs text-slate-500">Matematika</div><div class="text-xl font-bold text-blue-950">${r.matematika}</div></div>
+              <div class="p-3.5 rounded-xl bg-slate-50 border"><div class="text-xs text-slate-500">Bahasa Indonesia</div><div class="text-xl font-bold text-blue-950">${r.bahasaIndonesia}</div></div>
+              <div class="p-3.5 rounded-xl bg-slate-50 border"><div class="text-xs text-slate-500">Bahasa Inggris</div><div class="text-xl font-bold text-blue-950">${r.bahasaInggris}</div></div>
+              <div class="p-3.5 rounded-xl bg-slate-50 border"><div class="text-xs text-slate-500">IPAS</div><div class="text-xl font-bold text-blue-950">${r.ipas}</div></div>
+            </div>
+
+            <div class="p-4 rounded-xl bg-amber-50 border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div class="text-xs text-slate-700"><strong>Catatan Pengajar:</strong> ${r.catatan}</div>
+              <div class="text-sm font-extrabold text-blue-950 shrink-0">Rata-rata: ${rataRata}</div>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      if (activeTab === "akun_admin" && currentSession.role === "admin") {
+        area.innerHTML = `
+          <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 max-w-md space-y-4">
+            <h2 class="text-lg font-bold text-blue-950">Pengaturan Akun Admin</h2>
+            <form onsubmit="updateAdminAccount(event)" class="space-y-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Username Admin</label>
+                <input type="text" id="setAdminUser" value="${appState.adminCredentials.username}" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Kata Sandi Admin Baru</label>
+                <input type="password" id="setAdminPass" value="${appState.adminCredentials.password}" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+              </div>
+              <button type="submit" class="px-4 py-2 rounded-xl bg-blue-900 text-white text-xs font-bold">Simpan Akun Admin</button>
+            </form>
+          </div>
+        `;
+        return;
+      }
+
+      area.innerHTML = `
+        <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 space-y-4">
+          <h2 class="text-lg font-bold text-blue-950">${
+            (currentSession.role === "admin" ? ADMIN_MENUS : MURID_MENUS).find((m) => m.id === activeTab)?.label || "Menu"
+          }</h2>
+          <p class="text-xs text-slate-500">Data murid SD aktif: <strong>${appState.students.length} murid</strong>.</p>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="bg-slate-100 text-slate-700 border-b">
+                  <th class="p-2.5">Nama Murid</th>
+                  <th class="p-2.5">Kelas SD</th>
+                  <th class="p-2.5">Hari & Jam</th>
+                  <th class="p-2.5">Sesi</th>
+                  <th class="p-2.5">Kuota</th>
+                  <th class="p-2.5">Pembayaran</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${appState.students
+                  .filter((st) => currentSession.role === "admin" || st.id === currentSession.studentId)
+                  .map(
+                    (st) => `
+                  <tr class="border-b">
+                    <td class="p-2.5 font-semibold text-blue-950">${st.nama}</td>
+                    <td class="p-2.5">${st.kelas} (${st.sd})</td>
+                    <td class="p-2.5">${st.hari} • ${st.jam}</td>
+                    <td class="p-2.5">${st.sesi}</td>
+                    <td class="p-2.5 font-bold">${st.kuotaSisa}x</td>
+                    <td class="p-2.5">${st.statusBayar} (${formatRupiah(st.nominalBayar)})</td>
+                  </tr>
+                `
+                  )
+                  .join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 5. AKSI CRUD, AKUN ADMIN & CETAK RAPORT
+    // =========================================================================
+    function addStudent(e) {
+      e.preventDefault();
+      const nextId = appState.students.reduce((m, s) => Math.max(m, s.id), 0) + 1;
+      const kelas = document.getElementById("newKelas").value;
+      const numKelas = parseInt(kelas, 10) || 1;
+      const tingkatan = numKelas <= 2 ? "SD Awal" : numKelas <= 4 ? "SD Dasar" : "SD Lanjutan";
+
+      const baru = {
+        id: nextId,
+        nama: document.getElementById("newNama").value.trim(),
+        tempatLahir: document.getElementById("newTempat").value.trim(),
+        tglLahir: document.getElementById("newTgl").value.trim(),
+        sd: document.getElementById("newSD").value.trim(),
+        kelas,
+        tingkatan,
+        hari: "Senin & Rabu",
+        jam: "14:00 - 15:30",
+        sesi: "Sesi 1",
+        paket: "Paket Reguler 8x",
+        kuotaSisa: 8,
+        statusBayar: "Lunas",
+        nominalBayar: 350000
+      };
+
+      appState.students.push(baru);
+      appState.rapot.push({
+        studentId: nextId,
+        semester: "Semester Ganjil 2026/2027",
+        matematika: 85,
+        bahasaIndonesia: 85,
+        bahasaInggris: 85,
+        ipas: 85,
+        catatan: "Murid baru terdaftar di Abhiseva Edu Club."
+      });
+      saveState();
+      e.target.reset();
+      showToast("Data murid SD berhasil ditambahkan.");
+      renderContent();
+    }
+
+    function openEditModal(id) {
+      const s = appState.students.find((x) => x.id === id);
+      if (!s) return;
+      document.getElementById("editId").value = s.id;
+      document.getElementById("editNama").value = s.nama;
+      document.getElementById("editTempat").value = s.tempatLahir;
+      document.getElementById("editTgl").value = s.tglLahir;
+      document.getElementById("editSD").value = s.sd;
+      document.getElementById("editKelas").value = s.kelas;
+      document.getElementById("editTingkatan").value = s.tingkatan;
+      document.getElementById("editKuota").value = s.kuotaSisa;
+      document.getElementById("editHari").value = s.hari;
+      document.getElementById("editJam").value = s.jam;
+      const modal = document.getElementById("editModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closeEditModal() {
+      const modal = document.getElementById("editModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function saveEditedStudent(e) {
+      e.preventDefault();
+      const id = Number(document.getElementById("editId").value);
+      const s = appState.students.find((x) => x.id === id);
+      if (!s) return;
+      s.nama = document.getElementById("editNama").value.trim();
+      s.tempatLahir = document.getElementById("editTempat").value.trim();
+      s.tglLahir = document.getElementById("editTgl").value.trim();
+      s.sd = document.getElementById("editSD").value.trim();
+      s.kelas = document.getElementById("editKelas").value;
+      s.tingkatan = document.getElementById("editTingkatan").value;
+      s.kuotaSisa = Number(document.getElementById("editKuota").value);
+      s.hari = document.getElementById("editHari").value.trim();
+      s.jam = document.getElementById("editJam").value.trim();
+      saveState();
+      closeEditModal();
+      showToast("Data murid diperbarui.");
+      renderContent();
+    }
+
+    function deleteStudent(id) {
+      appState.students = appState.students.filter((s) => s.id !== id);
+      saveState();
+      showToast("Data murid dihapus.");
+      renderContent();
+    }
+
+    function updateAdminAccount(e) {
+      e.preventDefault();
+      appState.adminCredentials.username = document.getElementById("setAdminUser").value.trim();
+      appState.adminCredentials.password = document.getElementById("setAdminPass").value;
+      saveState();
+      document.getElementById("activeUserLabel").textContent = "Admin (" + appState.adminCredentials.username + ")";
+      showToast("Akun admin berhasil disimpan.");
+    }
+
+    function printRapot(studentId) {
+      const s = appState.students.find((x) => x.id === Number(studentId)) || appState.students[0];
+      const r = appState.rapot.find((x) => x.studentId === s.id) || {
+        semester: "Semester Ganjil 2026/2027",
+        matematika: 85,
+        bahasaIndonesia: 85,
+        bahasaInggris: 85,
+        ipas: 85,
+        catatan: "Baik"
+      };
+      const rata = ((Number(r.matematika) + Number(r.bahasaIndonesia) + Number(r.bahasaInggris) + Number(r.ipas)) / 4).toFixed(1);
+
+      document.getElementById("printRapotArea").innerHTML = `
+        <div class="max-w-2xl mx-auto border border-slate-300 rounded-xl p-6 space-y-4">
+          <div class="border-b pb-3 text-center">
+            <h1 class="text-xl font-extrabold text-blue-950">LAPORAN RAPORT - ABHISEVA EDU CLUB</h1>
+            <p class="text-xs text-slate-600">${r.semester}</p>
+          </div>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <div><strong>Nama Murid:</strong> ${s.nama}</div>
+            <div><strong>Kelas / Tingkatan:</strong> ${s.kelas} (${s.tingkatan})</div>
+            <div><strong>Asal Sekolah SD:</strong> ${s.sd}</div>
+            <div><strong>TTL:</strong> ${s.tempatLahir}, ${s.tglLahir}</div>
+          </div>
+          <table class="w-full text-xs border-collapse border border-slate-300">
+            <thead>
+              <tr class="bg-slate-100">
+                <th class="border border-slate-300 p-2 text-left">Mata Pelajaran</th>
+                <th class="border border-slate-300 p-2 text-center">Nilai</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td class="border border-slate-300 p-2">Matematika</td><td class="border border-slate-300 p-2 text-center">${r.matematika}</td></tr>
+              <tr><td class="border border-slate-300 p-2">Bahasa Indonesia</td><td class="border border-slate-300 p-2 text-center">${r.bahasaIndonesia}</td></tr>
+              <tr><td class="border border-slate-300 p-2">Bahasa Inggris</td><td class="border border-slate-300 p-2 text-center">${r.bahasaInggris}</td></tr>
+              <tr><td class="border border-slate-300 p-2">IPAS</td><td class="border border-slate-300 p-2 text-center">${r.ipas}</td></tr>
+              <tr class="font-bold bg-slate-50"><td class="border border-slate-300 p-2">Rata-rata</td><td class="border border-slate-300 p-2 text-center">${rata}</td></tr>
+            </tbody>
+          </table>
+          <div class="text-xs"><strong>Catatan Pengajar:</strong> ${r.catatan}</div>
+        </div>
+      `;
+      window.print();
+    }
+  </script>
+</body>
+</html>
